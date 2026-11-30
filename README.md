@@ -4,7 +4,8 @@ Part of the Livestock Information Service (LIS), which lets livestock keepers, o
 delegates record and manage their animals.
 
 `@defra/lis-species-cattle` is a shared npm package that holds the cattle species definition used by
-the cattle microsites: the species identity and the list of cattle breeds and breed codes.
+the cattle microsites: the species identity, the list of cattle breeds and breed codes, and the
+breed and ear tag rules the cattle journeys share.
 
 It is a species package. The taxonomy packages (`lis-taxonomy-*`, for example home, move and
 register) describe what a journey does. This package says which species it is for. A cattle
@@ -27,7 +28,7 @@ The package has no peer dependencies.
 
 ## Usage
 
-The package has one entry point, `@defra/lis-species-cattle`. It exports four things.
+The package has one entry point, `@defra/lis-species-cattle`.
 
 ### `species`
 
@@ -75,6 +76,49 @@ import { getBreedCode } from '@defra/lis-species-cattle'
 getBreedCode('aberdeen angus') // 'AA'
 getBreedCode("Blonde D'Aquitaine") // 'BA'
 ```
+
+### Breed rules for journeys
+
+The rules the cattle journeys share for a breed typed into a breed autocomplete.
+
+- `breedOptions`: each breed as `{ value: code, text: 'Name (CODE)' }`, in the order of `breeds`.
+  Use `text` for the autocomplete's items.
+- `matchBreedCode(typed)`: the code of the breed typed, or `undefined` when it names none. It
+  accepts a code, a name or the list text `Name (CODE)`, in any case, with runs of spaces
+  collapsed, with a straight or curly apostrophe (which must be typed: `Blonde DAquitaine` is
+  `undefined`), and with a trailing `X` for `Cross`. It is for what a person typed in a form and is
+  strict about the name, unlike `getBreedCode`, which takes only a name and ignores apostrophes
+  whether or not they are present.
+- `breedListText(breed)`: the list text `Name (CODE)` for a breed code as it is held (upper case),
+  or what was given when it is not a breed code.
+- `MAX_BREED_LENGTH` (50) and `isTooLongBreed(typed)`: whether a breed as typed is longer than
+  `MAX_BREED_LENGTH`, counting each run of spaces as one.
+
+```js
+import { breedListText, matchBreedCode } from '@defra/lis-species-cattle'
+
+matchBreedCode('aberdeen angus x') // 'AAX'
+matchBreedCode('Aberdeen Angus (AA)') // 'AA'
+breedListText('AA') // 'Aberdeen Angus (AA)'
+```
+
+### Ear tag rules
+
+- `plainEarTag(earTagNumber)`: the ear tag number in capitals with no spaces, the form an animal
+  is known by and the one two ear tag numbers are compared in.
+- `MAX_EAR_TAG_LENGTH` (15), `MAX_TYPED_EAR_TAG_LENGTH` (30) and `isTooLongEarTagNumber(typed)`:
+  whether an ear tag number as typed is too long, that is longer than `MAX_EAR_TAG_LENGTH` without
+  its spaces, or longer than `MAX_TYPED_EAR_TAG_LENGTH` as typed.
+
+```js
+import { isTooLongEarTagNumber, plainEarTag } from '@defra/lis-species-cattle'
+
+plainEarTag('uk 123456 301550') // 'UK123456301550'
+isTooLongEarTagNumber('UK 123456 40156011') // true
+```
+
+To show an ear tag number spaced, as `UK 123456 301550`, use `formatEarTag` from
+`@defra/lis-infra-ui-services/nunjucks/filters`.
 
 ## Prerequisites
 
