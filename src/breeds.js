@@ -236,3 +236,83 @@ export const getBreedCode = (breedName) => {
   const key = breedName && normaliseName(breedName)
   return Object.hasOwn(breedsByName, key) ? breedsByName[key] : undefined
 }
+
+/**
+ * The longest a breed may be as typed: longer than any breed's list text.
+ */
+export const MAX_BREED_LENGTH = 50
+
+/**
+ * @typedef {object} BreedOption
+ * @property {string} value - the breed code
+ * @property {string} text - the breed's list text, "Name (CODE)"
+ */
+
+/**
+ * Each breed as an item of a breed list: it shows "Name (CODE)" and
+ * submits the code.
+ * Frozen, as is each item, as it is shared by every consumer.
+ * @type {readonly Readonly<BreedOption>[]}
+ */
+export const breedOptions = Object.freeze(
+  Object.entries(breeds).map(([code, name]) =>
+    Object.freeze({
+      value: code,
+      text: `${name} (${code})`
+    })
+  )
+)
+
+/**
+ * @param {string} typed - a breed's code, name, or both, as typed
+ * @returns {string} what it is matched by: any case and spacing, any
+ *   apostrophe, and an "X" that ends the name for "Cross"
+ */
+const typedBreedKey = (typed) =>
+  typed
+    .toLowerCase()
+    .replaceAll(/[‘’]/g, "'")
+    .replace('(', ' (')
+    .replaceAll(/\s+/g, ' ')
+    .trim()
+    .replace(/ x(?= \(|$)/, ' cross')
+
+// Each breed's code by what may be typed for it: its code, its name, or both
+// as the breed list shows them
+const breedCodesByTypedKey = new Map(
+  Object.entries(breeds).flatMap(([code, name]) => [
+    [typedBreedKey(code), code],
+    [typedBreedKey(name), code],
+    [typedBreedKey(`${name} (${code})`), code]
+  ])
+)
+
+/**
+ * @param {string} typed - a breed as typed: its code, its name, or its list
+ *   text "Name (CODE)"; in any case and spacing, with any apostrophe, and
+ *   with "X" for "Cross"
+ * @returns {string | undefined} the code of the breed it names; undefined
+ *   when it names none
+ */
+export const matchBreedCode = (typed) =>
+  typeof typed === 'string'
+    ? breedCodesByTypedKey.get(typedBreedKey(typed))
+    : undefined
+
+/**
+ * @param {string} breed - a breed code, exactly as it is held, or what was
+ *   typed
+ * @returns {string} the breed's list text, "Name (CODE)"; what was given
+ *   when it is not a breed code
+ */
+export const breedListText = (breed) =>
+  Object.hasOwn(breeds, breed) ? `${breeds[breed]} (${breed})` : breed
+
+/**
+ * @param {string} typed - a breed as typed
+ * @returns {boolean} true for one longer than MAX_BREED_LENGTH, counting each
+ *   run of spaces as one; spaces before or after the breed count, so callers
+ *   are expected to trim first
+ */
+export const isTooLongBreed = (typed) =>
+  typed.replaceAll(/\s+/g, ' ').length > MAX_BREED_LENGTH
